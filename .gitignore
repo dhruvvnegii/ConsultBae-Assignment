@@ -1,0 +1,20 @@
+# The original assignment PDF - not meant for a public repo (keep it local only)
+ConsultBae - AI Automation Assignment.pdf
+
+# Generated database - regenerate anytime with: python task1_merge/ingest.py
+consultbae.db
+
+# Uploaded audio files - real user data, not code
+task3_audio_app/uploads/*
+!task3_audio_app/uploads/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
