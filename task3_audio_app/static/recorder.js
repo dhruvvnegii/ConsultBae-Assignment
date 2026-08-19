@@ -57,12 +57,26 @@ fileInput.addEventListener("change", () => {
 
 // On submit, build the multipart form manually so we can attach either the
 // recorded Blob or the uploaded file under the same "audio" field name.
+// Same rule as the server's normalize_phone(): strip everything but
+// digits and check at least 10 remain. Client-side check is just a fast
+// UX nicety - the server re-validates independently and is the real gate.
+function isValidPhone(raw) {
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10;
+}
+
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
+  const phoneValue = document.getElementById("phone").value.trim();
+  if (!isValidPhone(phoneValue)) {
+    alert("Please enter a valid 10-digit phone number.");
+    return;
+  }
+
   const formData = new FormData();
   formData.append("name", document.getElementById("name").value);
-  formData.append("phone", document.getElementById("phone").value);
+  formData.append("phone", phoneValue);
 
   if (recordedBlob) {
     formData.append("audio", recordedBlob, "recording.webm");

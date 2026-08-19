@@ -66,6 +66,14 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/submit", methods=["GET"])
+def submit_get_redirect():
+    # A refresh/back-navigation on this URL is a plain GET, which this route
+    # doesn't otherwise handle - send the user back to the form instead of
+    # showing a bare "Method Not Allowed" page.
+    return redirect(url_for("index"))
+
+
 @app.route("/submit", methods=["POST"])
 def submit():
     raw_name = request.form.get("name", "").strip()
@@ -74,6 +82,16 @@ def submit():
 
     if not raw_name or not raw_phone:
         flash("Name and phone number are both required.")
+        return redirect(url_for("index"))
+
+    # Reuses the exact same rule Task 1 uses to key on a phone number: strip
+    # everything but digits and keep the last 10. If that doesn't produce a
+    # real 10-digit number, reject the submission outright instead of
+    # silently saving it with an unusable phone number (that used to happen
+    # here - e.g. a 7-digit typo was accepted and stored as-is).
+    phone = normalize_phone(raw_phone)
+    if not phone:
+        flash("Please enter a valid 10-digit phone number.")
         return redirect(url_for("index"))
 
     if not audio_file or audio_file.filename == "":
@@ -96,12 +114,17 @@ def submit():
     except Exception as exc:
         # Most common cause locally: ffmpeg isn't installed / not on PATH.
         flash(f"Could not analyze this audio file ({exc}). Is ffmpeg installed and on PATH?")
-        os.remove(saved_path)
+        try:
+            os.remove(saved_path)
+        except OSError:
+            # On Windows the file can briefly still be held by the ffmpeg
+            # process that just failed - not worth failing the request over
+            # a leftover temp file, so just leave it behind.
+            pass
         return redirect(url_for("index"))
 
-    phone = normalize_phone(raw_phone)
     name = normalize_name(raw_name)
-    person_id = find_or_create_person_by_phone(name, phone) if phone else None
+    person_id = find_or_create_person_by_phone(name, phone)
 
     conn = get_connection()
     conn.execute(

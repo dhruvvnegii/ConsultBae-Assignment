@@ -14,8 +14,44 @@ loudness in about 4 lines, for ANY common audio format - we don't have to
 write our own decoder. ffmpeg must be installed and on PATH (see README).
 """
 
+import glob
 import os
+import shutil
+
 from pydub import AudioSegment
+
+
+def _locate_ffmpeg():
+    """
+    pydub shells out to the `ffmpeg` AND `ffprobe` executables purely by
+    looking them up on PATH (ffprobe is needed to read metadata for
+    compressed formats like the .webm files browsers record - plain .wav
+    files skip this step, which is why a quick wav test can pass while
+    real browser recordings still fail).
+
+    That's fine once you've restarted your terminal after installing
+    ffmpeg - but a terminal/IDE window opened BEFORE the install won't see
+    the updated PATH until it's fully closed and reopened (Windows only
+    refreshes PATH for new top-level processes, not for shells already
+    running). Setting `AudioSegment.converter` alone does NOT fix this -
+    pydub's metadata step looks up `ffprobe` by name on PATH regardless.
+    So instead, if `ffmpeg`/`ffprobe` aren't already resolvable, we find
+    the standard winget install folder and prepend it to THIS PROCESS's
+    PATH - which fixes lookups everywhere pydub does them, not just one.
+    """
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+        return  # already resolvable on PATH, nothing to do
+
+    winget_glob = os.path.expandvars(
+        r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_*\ffmpeg-*-full_build\bin"
+    )
+    matches = glob.glob(winget_glob)
+    if matches:
+        bin_dir = matches[0]
+        os.environ["PATH"] = bin_dir + os.pathsep + os.environ.get("PATH", "")
+
+
+_locate_ffmpeg()
 
 
 def extract_audio_features(file_path):

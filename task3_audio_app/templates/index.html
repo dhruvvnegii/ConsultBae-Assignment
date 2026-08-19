@@ -27,7 +27,10 @@
     <input type="text" id="name" name="name" required>
 
     <label for="phone">Phone number</label>
-    <input type="tel" id="phone" name="phone" required placeholder="e.g. 9000000123">
+    <input type="tel" id="phone" name="phone" required placeholder="e.g. 9000000123"
+           inputmode="numeric" pattern="[0-9+\-\s]{10,15}" maxlength="15"
+           title="Enter a valid 10-digit phone number (with or without +91 / 0 prefix)">
+    <small>10 digits, with or without a +91 or 0 prefix.</small>
 
     <hr>
     <p><strong>Option A - record in the browser:</strong></p>
