@@ -1,0 +1,10 @@
+person_id_a,name_a,city_a,person_id_b,name_b,city_b,name_similarity,confidence
+5,Sahil Malhotra,Noida,10,Rahul Malhotra,Delhi,0.86,low (different/unknown city)
+18,Arjun Mehta,Noida,40,Arjun Mehta,Noida,1.0,high (same city)
+18,Arjun Mehta,Noida,55,Arjun Mehta,Noida,1.0,high (same city)
+30,Deepak Nair,Bengaluru,53,Deepak Nair,Delhi,1.0,low (different/unknown city)
+40,Arjun Mehta,Noida,55,Arjun Mehta,Noida,1.0,high (same city)
+41,Manish Bhatia,Noida,56,Manish Bhatia,Noida,1.0,high (same city)
+42,Divya Chopra,Noida,57,Divya Chopra,Noida,1.0,high (same city)
+43,Karan Chopra,Pune,58,Karan Chopra,Pune,1.0,high (same city)
+44,Vikram Mehta,Pune,59,Vikram Mehta,Pune,1.0,high (same city)
