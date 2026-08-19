@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ConsultBae Audio Submissions</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; font-size: 14px; }
+    th { background: #f0f0f0; }
+    audio { width: 200px; }
+  </style>
+</head>
+<body>
+  <h1>All submissions</h1>
+  <p><a href="/">&larr; Back to submission form</a></p>
+
+  <table>
+    <tr>
+      <th>Name</th>
+      <th>Phone</th>
+      <th>Audio</th>
+      <th>Duration (s)</th>
+      <th>Sample rate (kHz)</th>
+      <th>Bitrate (kbps)</th>
+      <th>Loudness (dBFS)</th>
+      <th>Quality estimate</th>
+      <th>Submitted at</th>
+    </tr>
+    {% for s in submissions %}
+    <tr>
+      <td>{{ s['submitted_name'] }}</td>
+      <td>{{ s['submitted_phone'] }}</td>
+      <td><audio controls src="/uploads/{{ s['file_path'] }}"></audio></td>
+      <td>{{ s['duration_sec'] }}</td>
+      <td>{{ (s['sample_rate_hz'] / 1000) | round(1) }}</td>
+      <td>{{ s['bitrate_kbps'] }}</td>
+      <td>{{ s['loudness_dbfs'] }}</td>
+      <td>{{ s['quality_estimate'] }}</td>
+      <td>{{ s['submitted_at'] }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9">No submissions yet.</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
