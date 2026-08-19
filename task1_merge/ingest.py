@@ -197,8 +197,28 @@ def load_source3():
 # Main pipeline
 # ---------------------------------------------------------------------------
 
+def reset_merge_tables():
+    """
+    Makes this script safe to re-run. Without this, running ingest.py twice
+    would re-INSERT all 60 people a second time instead of replacing them,
+    silently doubling the persons table (this actually happened once while
+    building this project - see the README stuck log).
+    Only wipes rows this script itself owns (match_method != 'audio-app'),
+    so it never touches people/submissions created by the Task 3 audio app.
+    """
+    conn = get_connection()
+    conn.execute("DELETE FROM person_sources WHERE person_id IN (SELECT id FROM persons WHERE match_method != 'audio-app')")
+    conn.execute("DELETE FROM applicant_profile WHERE person_id IN (SELECT id FROM persons WHERE match_method != 'audio-app')")
+    conn.execute("DELETE FROM gig_worker_profile WHERE person_id IN (SELECT id FROM persons WHERE match_method != 'audio-app')")
+    conn.execute("DELETE FROM cbnexus_profile WHERE person_id IN (SELECT id FROM persons WHERE match_method != 'audio-app')")
+    conn.execute("DELETE FROM persons WHERE match_method != 'audio-app'")
+    conn.commit()
+    conn.close()
+
+
 def run():
     init_db()
+    reset_merge_tables()
     registry = PersonRegistry()
 
     # --- Source 1: naukri applicants (has email + phone -> richest anchor) ---
