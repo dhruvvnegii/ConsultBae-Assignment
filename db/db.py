@@ -1,9 +1,7 @@
 """
-Tiny shared helper so both the Task 1 ingest script and the Task 3 web app
-talk to the SAME SQLite database file, using the SAME schema.
-
-Kept deliberately boring: one function to get a connection, one to make sure
-the tables exist. No ORM - plain sqlite3 so every line is easy to explain.
+Shared helper so the Task 1 ingest script and the Task 3 web app both talk
+to the same SQLite file with the same schema. Plain sqlite3, no ORM -
+didn't need one for a handful of tables.
 """
 
 import os

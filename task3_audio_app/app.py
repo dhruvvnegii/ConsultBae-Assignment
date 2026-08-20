@@ -68,9 +68,9 @@ def index():
 
 @app.route("/submit", methods=["GET"])
 def submit_get_redirect():
-    # A refresh/back-navigation on this URL is a plain GET, which this route
-    # doesn't otherwise handle - send the user back to the form instead of
-    # showing a bare "Method Not Allowed" page.
+    # Browser refresh/back-button on this URL sends a plain GET, which the
+    # real submit route below doesn't accept - bounce back to the form
+    # instead of showing a raw 405.
     return redirect(url_for("index"))
 
 
@@ -84,11 +84,9 @@ def submit():
         flash("Name and phone number are both required.")
         return redirect(url_for("index"))
 
-    # Reuses the exact same rule Task 1 uses to key on a phone number: strip
-    # everything but digits and keep the last 10. If that doesn't produce a
-    # real 10-digit number, reject the submission outright instead of
-    # silently saving it with an unusable phone number (that used to happen
-    # here - e.g. a 7-digit typo was accepted and stored as-is).
+    # Same phone rule Task 1 uses (strip to digits, keep the last 10).
+    # Reject up front rather than saving something we can't actually match
+    # a person on later.
     phone = normalize_phone(raw_phone)
     if not phone:
         flash("Please enter a valid 10-digit phone number.")
@@ -117,10 +115,7 @@ def submit():
         try:
             os.remove(saved_path)
         except OSError:
-            # On Windows the file can briefly still be held by the ffmpeg
-            # process that just failed - not worth failing the request over
-            # a leftover temp file, so just leave it behind.
-            pass
+            pass  # Windows can still be holding the file from the failed ffmpeg call - not worth crashing over
         return redirect(url_for("index"))
 
     name = normalize_name(raw_name)

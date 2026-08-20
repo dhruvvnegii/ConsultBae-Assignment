@@ -55,11 +55,9 @@ fileInput.addEventListener("change", () => {
   }
 });
 
-// On submit, build the multipart form manually so we can attach either the
-// recorded Blob or the uploaded file under the same "audio" field name.
-// Same rule as the server's normalize_phone(): strip everything but
-// digits and check at least 10 remain. Client-side check is just a fast
-// UX nicety - the server re-validates independently and is the real gate.
+// Quick client-side mirror of the server's normalize_phone() check - just
+// saves a round trip for an obviously bad number. Server still re-checks
+// this independently, so this is a UX nicety, not the real gate.
 function isValidPhone(raw) {
   const digits = raw.replace(/\D/g, "");
   return digits.length >= 10;

@@ -1,10 +1,10 @@
 """
 Task 2 support service - a tiny HTTP API that n8n calls.
 
-n8n's built-in nodes don't speak SQLite directly, so this Flask endpoint is
-the bridge: n8n sends it {name, email, phone} from an incoming CSV row, and
-it answers whether that person already exists in consultbae.db (the Task 1
-merged database), using the exact same normalization rules as ingest.py.
+n8n doesn't talk to SQLite directly, so this is the bridge: send it
+{name, email, phone} from an incoming row and it tells you whether that
+person is already in consultbae.db, reusing the same normalize_email /
+normalize_phone from Task 1 so both places agree on what counts as a match.
 
 Run it before testing/recording the n8n flow:
     python task2_automation/duplicate_check_api.py

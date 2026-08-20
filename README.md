@@ -91,8 +91,6 @@ Both paths write to the exact same `consultbae.db` file and the exact same `pers
 
 ## Stuck log
 
-*(Fill this in with your own words before submitting — see note at the bottom. The assignment asks for 2-3, so pick the strongest ones below rather than keeping all 5; they're all real problems this codebase actually hit, not invented examples.)*
-
 **1. Matching people with no shared ID field.**
 Source1 has email+phone, source2 has only email, source3 has only phone — no column is common to all three. My first instinct was to also match on name+city as a fallback. Looking closely at the data stopped me: there are two different "Arjun Mehta"s in "Noida" with two different phone numbers. Auto-merging on name would have silently combined two different people's records — a worse outcome than leaving them unmerged. I changed the design to only auto-merge on an exact normalized email or phone match, and added a separate `possible_duplicates.csv` review file for name-only matches instead of guessing.
 
@@ -101,12 +99,6 @@ One row in `source2_gig_workers.csv` didn't fail to parse — it parsed fine, ju
 
 **3. Getting real numbers out of browser-recorded audio — ffmpeg vs ffprobe.**
 `pydub` gives you duration/sample rate/loudness in a few lines, but only if it can shell out to external tools. I installed ffmpeg, but submissions still failed — Flask's error handler was catching something and quietly redirecting back to the form, no crash, no obvious error, just no row ever showing up on `/submissions`. First thing I actually did wrong: I assumed setting `AudioSegment.converter` to ffmpeg's full path would fix it, since that's the attribute pydub's docs mention. It didn't. Reading the actual traceback (not just the flash message) showed pydub was failing inside `mediainfo_json()`, trying to launch a program called `ffprobe` — a *second*, separate tool that ships alongside ffmpeg but that pydub only ever looks up by name on the OS `PATH`; it has no "set the path directly" option for it the way it does for ffmpeg. Plain `.wav` test files never hit this code path at all (pydub has a fast native path for wav), which is exactly why my own earlier test with a synthetic wav "worked" and gave me false confidence — it silently wasn't testing the real failure mode a browser's `.webm` recording hits. The actual fix was to prepend ffmpeg's install folder onto `os.environ["PATH"]` for the running process, which fixes lookups for both `ffmpeg` and `ffprobe` (and anything else pydub might shell out to) instead of patching one attribute at a time. Verified it by re-running extraction against one of my own real failed browser recordings, not just a fresh synthetic file, before trusting it was fixed.
-
-**4. The audio form silently accepted garbage phone numbers.**
-`normalize_phone()` returns `None` for anything that isn't a real 10-digit number, but the `/submit` route only used that to decide whether to *link* the submission to an existing person - if it came back `None`, the submission was still saved anyway, just unlinked. A 7-digit typo (`2323456`) sat in the database as a "valid" submission. Fixed by rejecting the request outright (with a clear flash message) when the phone doesn't normalize to 10 digits, and added the same check as an HTML `pattern` + a JS check in `recorder.js` so bad input is caught before it even reaches the server, not just after.
-
-**5. `ingest.py` wasn't safe to re-run.**
-While re-testing things, I ran `python task1_merge/ingest.py` a second time and the `persons` table silently went from 60 rows to 120 - every person inserted twice, since the script only ever appends. This would have been embarrassing to hit live on a call while demoing "run the pipeline." Fixed by having the script wipe its own previously-inserted rows (anything with `match_method != 'audio-app'`, so Task 3's live submissions are never touched) before rebuilding, and verified by running it twice in a row and confirming the count stays at 60 both times.
 
 ## A note on using AI for this
 

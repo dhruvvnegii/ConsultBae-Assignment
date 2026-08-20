@@ -31,10 +31,10 @@ SOURCE2_PATH = os.path.join(BASE_DIR, "source2_gig_workers.csv")
 SOURCE3_PATH = os.path.join(BASE_DIR, "source3_cbnexus_contacts.csv")
 DUPLICATES_REPORT_PATH = os.path.join(BASE_DIR, "possible_duplicates.csv")
 
-# Every date format actually found in source1's "Applied Date" column.
-# Tried in this order; first one that parses wins. Explicit list beats a
-# "smart" auto-guesser here because the raw data mixes DD-MM-YYYY and
-# MM/DD/YYYY, which a generic parser cannot tell apart reliably.
+# Every date format I actually found in source1's "Applied Date" column.
+# Tried in order, first match wins. Went with an explicit list instead of
+# a "smart" date guesser because the raw data mixes DD-MM-YYYY and
+# MM/DD/YYYY - no generic parser can tell those apart reliably.
 DATE_FORMATS = [
     "%Y-%m-%d",   # 2026-08-08
     "%d-%m-%Y",   # 24-07-2026
@@ -53,14 +53,14 @@ def parse_date(raw):
     return None  # couldn't parse - kept as NULL, logged as a data issue
 
 
-def normalize_ctc(experience_years, current_ctc):
+def normalize_ctc(current_ctc):
     """
-    Data issue: roughly a third of 'Current CTC' values are tiny numbers
-    (1.8, 4.2, 11.9...) sitting in the same range as 'Experience (Years)',
-    while the rest are proper 6-digit rupee salaries. That strongly suggests
-    those rows were typed in LPA (lakhs per annum) instead of plain rupees.
-    Heuristic: any CTC under 100 is treated as LPA and scaled to rupees.
-    This is a judgement call, not a certainty - flagged in DATA_ISSUES.md.
+    About a third of 'Current CTC' values are tiny numbers (1.8, 4.2, 11.9)
+    in the same range as 'Experience (Years)', while the rest are proper
+    6-digit rupee salaries - looks like those rows were typed in LPA
+    (lakhs per annum) instead of plain rupees. Treating anything under 100
+    as LPA and scaling to rupees. It's a judgement call, not a certainty -
+    flagged in DATA_ISSUES.md.
     """
     try:
         ctc = float(current_ctc)
@@ -199,12 +199,11 @@ def load_source3():
 
 def reset_merge_tables():
     """
-    Makes this script safe to re-run. Without this, running ingest.py twice
-    would re-INSERT all 60 people a second time instead of replacing them,
-    silently doubling the persons table (this actually happened once while
-    building this project - see the README stuck log).
-    Only wipes rows this script itself owns (match_method != 'audio-app'),
-    so it never touches people/submissions created by the Task 3 audio app.
+    Makes re-running this script safe. Without it, running ingest.py twice
+    just re-inserts everyone a second time (found this the hard way - see
+    the README stuck log). Only clears rows this script owns
+    (match_method != 'audio-app'), so Task 3's audio-app people and their
+    submissions are left alone.
     """
     conn = get_connection()
     conn.execute("DELETE FROM person_sources WHERE person_id IN (SELECT id FROM persons WHERE match_method != 'audio-app')")
@@ -233,7 +232,7 @@ def run():
             "profile": {
                 "table": "applicant_profile",
                 "experience_years": row["experience_years"],
-                "current_ctc": normalize_ctc(row["experience_years"], row["current_ctc"]),
+                "current_ctc": normalize_ctc(row["current_ctc"]),
                 "applied_date": parse_date(row["applied_date"]),
                 "skills": row["skills"],
             },

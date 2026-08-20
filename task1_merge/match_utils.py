@@ -1,24 +1,20 @@
 """
 Cleaning + identity-matching helpers used by ingest.py.
 
-Design decision (explained in DATA_ISSUES.md and the README):
-We ONLY auto-merge two records when they share a STRONG key - a normalized
-email or a normalized phone number. We deliberately do NOT auto-merge purely
-on "same name + same city" because this dataset proves that's unsafe: it
-contains two different real people both named "Arjun Mehta" in "Noida" with
-two different phone numbers. Auto-merging those would silently combine two
-different humans into one record - worse than leaving them as two records.
-
-Instead, name+city matches that are NOT already merged by a strong key are
-written to `possible_duplicates.csv` for a human to review. See
-build_possible_duplicates() at the bottom of this file.
+Only a normalized email or phone counts as a "strong" key for auto-merging
+two rows. Name + city alone is NOT enough - this dataset has two different
+Arjun Mehtas in Noida with two different phone numbers, so matching on name
+would silently glue two strangers into one person. Anything that only lines
+up on name+city gets written to possible_duplicates.csv instead, for a
+human to check (see build_possible_duplicates() below). Full writeup in
+DATA_ISSUES.md.
 """
 
 import re
 import difflib
 
 # ---------------------------------------------------------------------------
-# Normalizers - one job each, so they're easy to unit-test and explain.
+# Normalizers - each one does exactly one job.
 # ---------------------------------------------------------------------------
 
 def normalize_email(email):
@@ -52,9 +48,8 @@ def normalize_name(name):
     return name.title() if name else None
 
 
-# A few city spellings/renames we know are the same place. This list was
-# built by eyeballing the 3 CSVs - see DATA_ISSUES.md for the full list of
-# raw values found.
+# A few city spellings/renames I found by eyeballing the 3 CSVs - see
+# DATA_ISSUES.md for the full list of raw values.
 CITY_ALIASES = {
     "bangalore": "Bengaluru",
     "bengaluru": "Bengaluru",

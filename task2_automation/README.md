@@ -57,10 +57,6 @@ curl -X POST http://localhost:5678/webhook/check-new-person -H "Content-Type: ap
 - An existing person (like the example above) → should trigger the alert (check your webhook.site tab / Slack).
 - A brand-new name/email → should NOT trigger an alert, just a plain "new" response.
 
-When you're done, `Ctrl+C` both terminals — nothing is lost, your workflow/settings are saved for next time.
-
-**Before your final submission:** once you've tested both cases and recorded them, go back into n8n → **Workflow menu → Download**, and overwrite `n8n_workflow.json` in this repo with that real, tested export, then commit it (see main README's commit plan).
-
 ## Known limitation
 
 The assignment mentions a webhook/email/drive trigger receiving "a new CSV" (plural rows). To keep this demoable in a short video, this flow checks **one person at a time** via a JSON webhook body rather than parsing a whole uploaded CSV file. A production version would add an n8n "Read Binary File" / "Spreadsheet File" node before this, split the rows with "Split In Batches", and loop this same duplicate-check logic per row.

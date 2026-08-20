@@ -1,17 +1,12 @@
 """
 Task 3 - audio feature extraction.
 
-Given a saved audio file (webm/wav/mp3/ogg - whatever the browser or an
-upload gives us), pull out the 4 required properties:
-  - duration (seconds)
-  - sample rate (Hz, shown as kHz in the UI)
-  - bitrate (kbps)
-  - loudness (dBFS - decibels relative to full scale)
-plus a bonus rough quality/noise estimate.
-
-We use pydub because it wraps ffmpeg and gives us duration, sample rate and
-loudness in about 4 lines, for ANY common audio format - we don't have to
-write our own decoder. ffmpeg must be installed and on PATH (see README).
+Takes a saved audio file (webm/wav/mp3/ogg, whatever the browser or an
+upload hands us) and pulls out duration, sample rate, bitrate and loudness
+(dBFS), plus a rough quality guess. Using pydub here since it wraps ffmpeg
+and gets us all of that in a handful of lines for any common format,
+instead of writing a decoder ourselves. ffmpeg needs to be on PATH - see
+the README.
 """
 
 import glob
@@ -23,24 +18,17 @@ from pydub import AudioSegment
 
 def _locate_ffmpeg():
     """
-    pydub shells out to the `ffmpeg` AND `ffprobe` executables purely by
-    looking them up on PATH (ffprobe is needed to read metadata for
-    compressed formats like the .webm files browsers record - plain .wav
-    files skip this step, which is why a quick wav test can pass while
-    real browser recordings still fail).
-
-    That's fine once you've restarted your terminal after installing
-    ffmpeg - but a terminal/IDE window opened BEFORE the install won't see
-    the updated PATH until it's fully closed and reopened (Windows only
-    refreshes PATH for new top-level processes, not for shells already
-    running). Setting `AudioSegment.converter` alone does NOT fix this -
-    pydub's metadata step looks up `ffprobe` by name on PATH regardless.
-    So instead, if `ffmpeg`/`ffprobe` aren't already resolvable, we find
-    the standard winget install folder and prepend it to THIS PROCESS's
-    PATH - which fixes lookups everywhere pydub does them, not just one.
+    pydub looks up both `ffmpeg` and `ffprobe` by name on PATH - ffprobe is
+    what it uses to read metadata for compressed formats like browser-
+    recorded .webm (plain .wav skips this step entirely, which is why a
+    quick wav test can pass while a real recording still fails). There's
+    no "set the path directly" option for ffprobe the way there is for
+    ffmpeg's converter, so if either isn't resolvable yet - e.g. this
+    process started before ffmpeg was installed - fall back to the
+    default winget install folder and prepend it to PATH ourselves.
     """
     if shutil.which("ffmpeg") and shutil.which("ffprobe"):
-        return  # already resolvable on PATH, nothing to do
+        return  # already on PATH, nothing to do
 
     winget_glob = os.path.expandvars(
         r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_*\ffmpeg-*-full_build\bin"
@@ -80,7 +68,7 @@ def extract_audio_features(file_path):
     # silence. pydub computes this from the waveform's RMS energy for us.
     loudness_dbfs = round(audio.dBFS, 2) if audio.dBFS != float("-inf") else -100.0
 
-    quality_estimate = estimate_quality(loudness_dbfs, audio)
+    quality_estimate = estimate_quality(loudness_dbfs)
 
     return {
         "duration_sec": duration_sec,
@@ -91,13 +79,11 @@ def extract_audio_features(file_path):
     }
 
 
-def estimate_quality(loudness_dbfs, audio):
+def estimate_quality(loudness_dbfs):
     """
-    BONUS - a rough, honest heuristic, not real noise analysis:
-    compares peak volume to average (RMS) volume. A clip that is very quiet
-    overall, OR one that's basically silent, is flagged as likely-noisy /
-    low quality. Real noise estimation would need a proper SNR calculation
-    against a noise floor sample, which is out of scope for this mini app.
+    Rough heuristic, not real noise analysis - just buckets the clip by
+    overall loudness. A proper noise estimate would need an SNR calculation
+    against a measured noise floor, which felt like overkill for this.
     """
     if loudness_dbfs <= -45:
         return "low (very quiet / possibly silent recording)"
